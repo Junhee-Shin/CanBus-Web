@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbfcff"><title>CanBus · 관리자 로그인</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafbfd;color:#131925;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}header,footer,main{max-width:1360px;margin:auto}header{height:84px;display:flex;align-items:center;gap:12px;padding:0 5%;border-bottom:1px solid #e1e5ec}.brand{font-size:23px;font-weight:800;letter-spacing:-1.2px}.mark{display:inline-block;width:28px;height:28px;background:#1957ee;border-radius:50%;position:relative}.mark:after{content:"";position:absolute;inset:8px -4px;border:2px solid #fafbfd;border-radius:50%;transform:rotate(-38deg)}main{display:grid;grid-template-columns:1.08fr 1fr;gap:6%;padding:36px 5%;align-items:stretch}.visual{position:relative;isolation:isolate;min-height:565px;overflow:hidden;border-radius:26px;background:linear-gradient(150deg,#111b38,#132c61 63%,#204387);color:white;padding:38px}.visual h2{font-size:clamp(32px,3.6vw,58px);letter-spacing:-.065em;margin:0;line-height:1.12}.visual p{margin:12px 0;color:#c8d7f1}.visual canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.coords{position:absolute;bottom:28px;left:38px;font:12px/1.5 ui-monospace,monospace;letter-spacing:.08em;color:#d1e1ff}.panel{align-self:center;width:100%;max-width:400px;margin:auto;padding:22px 0}.eyebrow{font:700 11px/1.5 sans-serif;letter-spacing:.18em;color:#2155c5}h1{font-size:clamp(32px,3.3vw,46px);line-height:1.18;letter-spacing:-.065em;margin:12px 0}.intro,.muted{color:#586376}.intro{margin:0 0 28px}.field{display:block;font-size:14px;font-weight:680;margin:18px 0 7px}input{width:100%;font:inherit;border:1px solid #bcc6d5;background:white;border-radius:12px;padding:13px 15px;color:inherit;min-height:52px}input:focus{outline:3px solid #d2e0ff;border-color:#235ae4}.pass{position:relative}.pass input{padding-right:64px}.reveal{position:absolute;right:5px;top:4px;height:44px;background:transparent;color:#425371;font-size:13px;padding:0 10px}button{font:inherit;border:0;border-radius:12px;cursor:pointer;font-weight:650}button:focus-visible{outline:3px solid #547deb;outline-offset:3px}button:disabled{opacity:.65}.primary,.demo{width:100%;min-height:50px;margin-top:12px;transition:background .2s,transform .2s}.primary{background:#1e51d7;color:white}.primary:hover{background:#1842ae}.primary:active,.demo:active{transform:scale(.985)}.demo{background:#edf2fa;color:#243953}.demo:hover{background:#e1eafa}.msg{margin:10px 0 0;color:#93401b;font-size:14px}.msg:empty{margin:0}.note{font-size:13px;color:#626c7d;margin:14px 0 0}.details{margin:24px 0;display:grid;gap:12px}.details div{background:#edf2fa;border-radius:12px;padding:16px}.details dt{font-size:13px;color:#54637b}.details dd{margin:4px 0 0;font-weight:650;overflow-wrap:anywhere}footer{padding:0 5% 20px;color:#627087;font-size:12px}footer span{border-top:1px solid #e1e5ec;display:block;padding-top:16px}[hidden]{display:none!important}@media(max-width:760px){header{height:62px}main{display:flex;flex-direction:column;gap:20px;padding:18px 6% 30px}.visual{min-height:150px;border-radius:18px;padding:22px}.visual h2{font-size:29px}.visual p{font-size:13px;margin:7px 0}.coords{display:none}.panel{max-width:490px;padding:6px 0}.intro{margin-bottom:20px}.field{margin-top:14px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><header><span class="mark" aria-hidden="true"></span><strong class="brand">CanBus</strong></header><main><aside class="visual"><canvas aria-hidden="true"></canvas><h2>통합 인사관리<br>워크스페이스</h2><p>관리자 전용 콘솔</p><span class="coords">근태관리 &nbsp; / &nbsp; 문진표 &nbsp; / &nbsp; 인사관리</span></aside><section class="panel"><div id="entry"><div class="eyebrow">ADMIN ACCESS</div><h1>관리자 로그인</h1><p class="intro">등록된 관리자 계정으로 접속하세요.</p><form id="login"><label class="field" for="email">이메일</label><input id="email" name="email" type="email" placeholder="admin@example.com" autocomplete="username" required><label class="field" for="password">비밀번호</label><div class="pass"><input id="password" name="password" type="password" placeholder="비밀번호를 입력하세요" autocomplete="current-password" required><button id="toggle" class="reveal" type="button" aria-label="비밀번호 표시" aria-pressed="false">표시</button></div><p id="message" class="msg" role="status"></p><button class="primary" id="submit">로그인</button></form><button id="preview" class="demo">데모로 둘러보기</button><p id="setup" class="note">현재 미리보기 모드입니다. 데모는 계정 없이 이용할 수 있습니다.</p></div>
+<div id="home" hidden><div class="eyebrow">WORKSPACE</div><h1 id="title" tabindex="-1">관리자 홈</h1><p id="description" class="intro"></p><dl class="details"><div><dt>접속 계정</dt><dd id="identity"></dd></div><div><dt>접속 유형</dt><dd id="scope"></dd></div></dl><button id="leave" class="primary"></button><p id="exitStatus" role="status" class="msg"></p></div></section></main><footer><span>CanBus</span></footer>
+<script>
+// 운영 배포 전 본인 프로젝트의 HTTPS URL과 publishable key만 입력하세요.
+// 비밀 키를 넣지 마세요. 관리자 역할은 서버에서 app_metadata.role = admin으로 부여하고,
+// 운영 데이터의 조회·수정 권한은 반드시 서버 또는 DB의 RLS 정책에서 검사하세요.
+const PROJECT_URL = '';
+const PUBLISHABLE_KEY = '';
+const configured = Boolean(PROJECT_URL && PUBLISHABLE_KEY);
+const el = id => document.getElementById(id);
+let token = '';
+el('setup').hidden = configured;
+el('toggle').onclick = () => {
+  const show = el('password').type === 'password';
+  el('password').type = show ? 'text' : 'password';
+  el('toggle').textContent = show ? '숨김' : '표시';
+  el('toggle').setAttribute('aria-pressed', String(show));
+  el('toggle').setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 표시');
+};
+function openHome(email, demo) {
+  el('login').reset();
+  el('password').type = 'password';
+  el('toggle').textContent = '표시';
+  el('toggle').setAttribute('aria-pressed','false');
+  el('toggle').setAttribute('aria-label','비밀번호 표시');
+  el('message').textContent = '';
+  el('entry').hidden = true;
+  el('home').hidden = false;
+  el('title').textContent = demo ? '관리자 홈 미리보기' : '관리자 홈';
+  el('description').textContent = demo ? '예시 계정으로 보는 데모 화면입니다.' : '관리자 계정으로 로그인했습니다.';
+  el('identity').textContent = email;
+  el('scope').textContent = demo ? '데모 · 예시 데이터' : '인증된 관리자';
+  el('leave').textContent = demo ? '로그인으로 돌아가기' : '로그아웃';
+  el('title').focus();
+}
+el('preview').onclick = () => openHome('demo@example.com',true);
+function auth(path, options) {
+  return fetch(PROJECT_URL.replace(/\/$/,'') + '/auth/v1/' + path, {
+    method:'POST', headers:{apikey:PUBLISHABLE_KEY,'Content-Type':'application/json',...options.headers},
+    body:options.body, signal:AbortSignal.timeout(15000)
+  });
+}
+el('login').onsubmit = async event => {
+  event.preventDefault();
+  const message = el('message');
+  if (!configured) { message.textContent = '운영 계정 연결 전입니다. 아래 데모로 화면을 확인하세요.'; return; }
+  el('submit').disabled = el('preview').disabled = true;
+  el('submit').textContent = '로그인 중…';
+  message.textContent = '';
+  try {
+    const response = await auth('token?grant_type=password',{body:JSON.stringify({email:el('email').value.trim(),password:el('password').value})});
+    if (!response.ok) { message.textContent = response.status === 429 ? '요청이 많습니다. 잠시 후 다시 시도하세요.' : '로그인에 실패했습니다. 계정 정보를 확인하세요.'; return; }
+    const session = await response.json();
+    if (!session.access_token || session.user?.app_metadata?.role !== 'admin') {
+      if(session.access_token) await auth('logout?scope=local',{headers:{Authorization:'Bearer '+session.access_token}});
+      message.textContent = '관리자 권한이 필요한 계정입니다.'; return;
+    }
+    token = session.access_token;
+    openHome(session.user.email,false);
+  } catch { message.textContent = '인증 서버에 연결하지 못했습니다. 다시 시도하세요.'; }
+  finally { el('submit').disabled = el('preview').disabled = false; el('submit').textContent = '로그인'; }
+};
+el('leave').onclick = async () => {
+  el('leave').disabled = true;
+  try {
+    if (token) {
+      const response = await auth('logout?scope=local',{headers:{Authorization:'Bearer '+token}});
+      if (!response.ok && response.status !== 401 && response.status !== 403) throw Error();
+    }
+    token = ''; el('exitStatus').textContent = ''; el('identity').textContent = '';
+    el('home').hidden = true; el('entry').hidden = false; el('email').focus();
+  } catch { el('exitStatus').textContent = '로그아웃을 완료하지 못했습니다. 다시 시도하세요.'; }
+  finally { el('leave').disabled = false; }
+};
+// 위도선과 경도선을 투영한 점 구체
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let frame;
+function draw(time) {
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+  const compact=h<220,r=compact?h*.86:Math.min(w*.48,h*.40),cx=w*(compact ? .87 : .63),cy=h*(compact ? .89 : .70);
+  const rotation=reduced.matches ? .3 : time*.000042;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.32);
+  for(let lat=-84;lat<=84;lat+=4){
+    const a=lat*Math.PI/180,c=Math.cos(a),s=Math.sin(a),n=Math.ceil(144*c);
+    for(let i=0;i<n;i++){
+      const b=i*2*Math.PI/n+rotation,depth=c*Math.cos(b);
+      if(depth<0)continue;
+      const x=r*c*Math.sin(b),y=r*(s*.96-depth*.28);
+      ctx.fillStyle='rgba(143,196,255,'+(.15+depth*.75)+')';
+      ctx.fillRect(x,y,1.35+depth,1.35+depth);
+    }
+  }
+  ctx.strokeStyle='rgba(145,202,255,.68)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,0,r*1.18,r*.32,-.17,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  if(!reduced.matches&&!document.hidden)frame=requestAnimationFrame(draw);
+}
+function restart(){cancelAnimationFrame(frame);draw(performance.now());}
+new ResizeObserver(restart).observe(canvas);reduced.addEventListener('change',restart);document.addEventListener('visibilitychange',restart);
+</script></body></html>
