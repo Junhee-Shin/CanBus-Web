@@ -116,12 +116,8 @@ html.paused *, html.paused *::before { animation-play-state: paused; }
 <body><main><aside class="visual"><div class="hero-copy"><h2>삼성전자 평택캠퍼스 <span class="spectrum">주차관리 협력업체</span></h2></div><canvas role="img" aria-label="반도체 생산시설을 형상화한 건물 옆으로 차량이 이동하는 주차장 일러스트"></canvas><button type="button" class="motion" id="motion" aria-label="애니메이션 일시정지">Ⅱ</button></aside><section class="panel"><div id="entry"><h1 aria-label="관리자 로그인">관리자 <span class="spectrum">로그인</span></h1><p class="intro">등록된 관리자 계정으로 접속하세요.</p><form id="login"><label class="field" for="phone">휴대폰 번호</label><input id="phone" name="phone" type="tel" inputmode="tel" placeholder="010-1234-5678" autocomplete="username" required><label class="field" for="password">비밀번호</label><div class="pass"><input id="password" name="password" type="password" placeholder="비밀번호를 입력하세요" autocomplete="current-password" required><button id="toggle" class="reveal" type="button" aria-label="비밀번호 표시" aria-pressed="false">표시</button></div><p id="message" class="msg" role="status"></p><button class="primary" id="submit">로그인</button></form><button id="preview" class="demo">데모로 둘러보기</button><p id="setup" class="note">현재 미리보기 모드입니다. 데모는 계정 없이 이용할 수 있습니다.</p></div>
 <div id="home" hidden><h1 id="title" tabindex="-1">관리자 홈</h1><p id="description" class="intro"></p><dl class="details"><div><dt>접속 계정</dt><dd id="identity"></dd></div><div><dt>접속 유형</dt><dd id="scope"></dd></div></dl><button id="leave" class="primary"></button><p id="exitStatus" role="status" class="msg"></p></div></section></main>
 <script>
-// 운영 배포 전 본인 프로젝트의 HTTPS URL과 publishable key만 입력하세요.
-// 비밀 키를 넣지 마세요. 관리자 역할은 서버에서 app_metadata.role = admin으로 부여하고,
-// 운영 데이터의 조회·수정 권한은 반드시 서버 또는 DB의 RLS 정책에서 검사하세요.
-const PROJECT_URL = '';
-const PUBLISHABLE_KEY = '';
-const configured = Boolean(PROJECT_URL && PUBLISHABLE_KEY);
+// GitHub Pages serves the preview. The Linux deployment proxies /api on the same origin.
+const configured = location.protocol.startsWith('http') && !location.hostname.endsWith('.github.io');
 const el = id => document.getElementById(id);
 let token = '';
 el('setup').hidden = configured;
@@ -132,7 +128,7 @@ el('toggle').onclick = () => {
   el('toggle').setAttribute('aria-pressed', String(show));
   el('toggle').setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 표시');
 };
-function openHome(identity, demo) {
+function openHome(identity, demo, role = '') {
   el('login').reset();
   el('password').type = 'password';
   el('toggle').textContent = '표시';
@@ -144,7 +140,7 @@ function openHome(identity, demo) {
   el('title').textContent = demo ? '관리자 홈 미리보기' : '관리자 홈';
   el('description').textContent = demo ? '예시 계정으로 보는 데모 화면입니다.' : '관리자 계정으로 로그인했습니다.';
   el('identity').textContent = identity;
-  el('scope').textContent = demo ? '데모 · 예시 데이터' : '인증된 관리자';
+  el('scope').textContent = demo ? '데모 · 예시 데이터' : role;
   el('leave').textContent = demo ? '로그인으로 돌아가기' : '로그아웃';
   el('title').focus();
 }
@@ -155,9 +151,9 @@ function normalizePhone(value) {
   return /^010\d{8}$/.test(local) ? '+82' + local.slice(1) : '';
 }
 function auth(path, options) {
-  return fetch(PROJECT_URL.replace(/\/$/,'') + '/auth/v1/' + path, {
-    method:'POST', headers:{apikey:PUBLISHABLE_KEY,'Content-Type':'application/json',...options.headers},
-    body:options.body, signal:AbortSignal.timeout(15000)
+  return fetch('/api/' + path, {
+    method: options.method || 'POST', headers:{'Content-Type':'application/json',...options.headers},
+    body:options.body, signal:AbortSignal.timeout(15000), cache:'no-store'
   });
 }
 el('login').onsubmit = async event => {
@@ -174,15 +170,15 @@ el('login').onsubmit = async event => {
   el('submit').textContent = '로그인 중…';
   message.textContent = '';
   try {
-    const response = await auth('token?grant_type=password',{body:JSON.stringify({phone,password:el('password').value})});
+    const response = await auth('login',{body:JSON.stringify({phone,password:el('password').value})});
     if (!response.ok) { message.textContent = response.status === 429 ? '요청이 많습니다. 잠시 후 다시 시도하세요.' : '로그인에 실패했습니다. 계정 정보를 확인하세요.'; return; }
     const session = await response.json();
-    if (!session.access_token || session.user?.app_metadata?.role !== 'admin') {
-      if(session.access_token) await auth('logout?scope=local',{headers:{Authorization:'Bearer '+session.access_token}});
-      message.textContent = '관리자 권한이 필요한 계정입니다.'; return;
-    }
+    if (!session.access_token) throw Error();
+    const current = await auth('me',{method:'GET',headers:{Authorization:'Bearer '+session.access_token}});
+    if (!current.ok) throw Error();
+    const account = await current.json();
     token = session.access_token;
-    openHome(session.user.phone || phone,false);
+    openHome(account.phone,false,account.role);
   } catch { message.textContent = '인증 서버에 연결하지 못했습니다. 다시 시도하세요.'; }
   finally { el('submit').disabled = el('preview').disabled = false; el('submit').textContent = '로그인'; }
 };
@@ -190,7 +186,7 @@ el('leave').onclick = async () => {
   el('leave').disabled = true;
   try {
     if (token) {
-      const response = await auth('logout?scope=local',{headers:{Authorization:'Bearer '+token}});
+      const response = await auth('logout',{headers:{Authorization:'Bearer '+token}});
       if (!response.ok && response.status !== 401 && response.status !== 403) throw Error();
     }
     token = ''; el('exitStatus').textContent = ''; el('identity').textContent = '';
